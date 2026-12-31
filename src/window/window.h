@@ -22,7 +22,7 @@ uint32_t *frame_at(Frame *frame, Vec2D pos);
  * @return void
  *
  */
-void close_wnd();
+void close_wnd(void);
 
 /**
  * @brief Clears the window

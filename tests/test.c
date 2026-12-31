@@ -180,6 +180,11 @@ static void test_rectangle(void)
     CHECK(is_set(10, 62));
     CHECK(is_set(42, 62));
     CHECK(!is_set(25, 40));
+
+    // This is off the frame, even though its right side doesn't fit in an int
+    clear();
+    draw_rectangle(&frame, (Vec2D){2000000000, 20}, (Vec2D){2000000000, 40}, COLOR_WHITE, 3);
+    CHECK(count() == 0);
 }
 
 static void test_polygon(void)
@@ -192,6 +197,20 @@ static void test_polygon(void)
     CHECK(is_set(80, 20));
     CHECK(is_set(40, 80));
     CHECK(!is_set(43, 36));
+
+    // The border includes all of the corners
+    Vec2D square[] = {{10, 10}, {60, 10}, {60, 60}, {10, 60}};
+    clear();
+    draw_polygon(&frame, square, 4, COLOR_WHITE, 5);
+    CHECK(count() == 55 * 55 - 45 * 45);
+    CHECK(is_set(64, 64));
+
+    // Nothing sticks out of a corner between two flat lines
+    Vec2D diamond[] = {{50, 10}, {90, 45}, {50, 80}, {10, 45}};
+    clear();
+    draw_polygon(&frame, diamond, 4, COLOR_WHITE, 5);
+    CHECK(is_set(89, 45));
+    CHECK(!is_set(91, 45));
 
     // It needs at least 3 points
     clear();
@@ -245,6 +264,25 @@ static void test_circle_sides(void)
     clear();
     draw_circle(&frame, (Vec2D){50, 50}, 40, 5, 0);
     CHECK(count() == 0);
+}
+
+static void test_circle_border(void)
+{
+    // The left side of a triangle is straight, and has the same width everywhere
+    clear();
+    draw_circle(&frame, (Vec2D){50, 50}, 40, 5, 3);
+
+    for (int y = 20; y <= 80; y++)
+    {
+        CHECK(!is_set(29, y));
+
+        for (int x = 30; x < 35; x++)
+        {
+            CHECK(is_set(x, y));
+        }
+    }
+
+    CHECK(!is_set(35, 50));
 }
 
 static void test_ellipse(void)
@@ -315,6 +353,26 @@ static void test_far_away_shapes(void)
     clear();
     draw_filled_circle(&frame, (Vec2D){50, FAR_AWAY}, FAR_AWAY, COLOR_WHITE);
     CHECK(count() > PIXEL_COUNT * 9 / 10);
+
+    // These are around the whole frame, and their size doesn't fit in an int
+    clear();
+    draw_filled_circle(&frame, (Vec2D){50, 50}, 3e9F, COLOR_WHITE);
+    CHECK(count() == PIXEL_COUNT);
+
+    Vec2D triangle[] = {{-FURTHER_AWAY, -FURTHER_AWAY}, {FURTHER_AWAY, -FURTHER_AWAY}, {0, FURTHER_AWAY}};
+    clear();
+    draw_filled_polygon(&frame, triangle, 3, COLOR_WHITE);
+    CHECK(count() == PIXEL_COUNT);
+
+    // A very long line keeps its angle
+    clear();
+    draw_angled_line(&frame, (Vec2D){50, 50}, 0, 3e9F, COLOR_WHITE, 1);
+    CHECK(count() == 50);
+    CHECK(is_set(SIZE - 1, 50));
+
+    clear();
+    draw_angled_line(&frame, (Vec2D){10, 10}, 30, 9e9F, COLOR_WHITE, 1);
+    CHECK(is_set(80, 50));
 
     // The positions don't overflow, even at the end of what fits in an int
     clear();
@@ -534,6 +592,14 @@ static void test_paint(void)
     release(&input);
     CHECK(get_color(50, 90) == COLOR_RED);
 
+    // Two quick clicks don't get connected, not even when the second one is on the toolbar
+    press(&input, VK_LBUTTON, 20, 90);
+    press(&input, VK_LBUTTON, 80, 90);
+    CHECK(get_color(35, 90) == COLOR_BLACK);
+    press(&input, VK_LBUTTON, 60, 20);
+    release(&input);
+    CHECK(get_color(70, 55) == COLOR_BLACK);
+
     // The right button erases
     press(&input, VK_RBUTTON, 50, 70);
     release(&input);
@@ -743,6 +809,7 @@ int main(void)
     test_polygon();
     test_circle();
     test_circle_sides();
+    test_circle_border();
     test_ellipse();
     test_filled_rectangle();
     test_filled_ellipse();

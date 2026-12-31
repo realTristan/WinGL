@@ -56,11 +56,11 @@ Range get_overlap(Range range, int64_t first, int64_t last);
  * over the pixels of a round shape without the ones that can't be seen
  *
  * @param position The x or y of the center
- * @param radius How far the shape goes in both directions
+ * @param radius How far the shape goes in both directions. It can be more than what fits in an int
  * @param size The width or height of the frame
  * @return Range The offsets, from -radius to radius if everything is visible
  *
  */
-Range get_visible_offsets(int position, int radius, int size);
+Range get_visible_offsets(int position, double radius, int size);
 
 #endif // GRAPHICS_PIXEL_H

@@ -166,7 +166,9 @@ static void use_brush(const Input *input)
 
     // A stroke can go over the toolbar, but it can't start there
     bool is_starting = was_clicked && !is_on_toolbar(input->mouse);
-    bool is_continuing = was_painting && is_held;
+
+    // Pressing a button always ends the last stroke, or a line would connect the two
+    bool is_continuing = was_painting && is_held && !was_clicked;
 
     if (!is_starting && !is_continuing)
     {

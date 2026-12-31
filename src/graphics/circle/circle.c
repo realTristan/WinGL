@@ -15,14 +15,15 @@
 #endif
 
 #define MIN_SIDES 3
+#define ROUNDING_TOLERANCE 0.001 // So that every pixel at the edge of a side is treated the same
 
-// Get the distance from the center to the side, in the direction of a pixel
-static double get_distance_to_side(int x, int y, double half_side, double middle)
+// Get how far a pixel is from the center, measured straight towards the side that it's closest to
+static double get_distance_towards_side(int x, int y, double distance, double half_side)
 {
     double angle = atan2(y, x) + 2 * M_PI;
     double angle_from_middle = fmod(angle, 2 * half_side) - half_side;
 
-    return middle / cos(angle_from_middle);
+    return distance * cos(angle_from_middle);
 }
 
 /**
@@ -45,10 +46,11 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
     // Half of the angle of a side, and the distance from the center to the middle of it
     double half_side = M_PI / sides;
     double middle = radius * cos(half_side);
+    double outer = middle + ROUNDING_TOLERANCE;
+    double inner = outer - width;
 
-    int size = (int)ceil(radius);
-    Range rows = get_visible_offsets(pos.y, size, frame->height);
-    Range columns = get_visible_offsets(pos.x, size, frame->width);
+    Range rows = get_visible_offsets(pos.y, ceil(radius), frame->height);
+    Range columns = get_visible_offsets(pos.x, ceil(radius), frame->width);
 
     for (int y = rows.first; y <= rows.last; y++)
     {
@@ -57,14 +59,14 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
             double distance = sqrt((double)x * x + (double)y * y);
 
             // Skip most of the pixels before doing the slow part
-            if (distance > radius || distance <= middle - width)
+            if (distance > radius || distance <= inner)
             {
                 continue;
             }
 
-            double to_side = get_distance_to_side(x, y, half_side, middle);
+            double towards_side = get_distance_towards_side(x, y, distance, half_side);
 
-            if (distance <= to_side && distance > to_side - width)
+            if (towards_side <= outer && towards_side > inner)
             {
                 draw_pixel(frame, (Vec2D){pos.x + x, pos.y + y}, COLOR_WHITE);
             }
