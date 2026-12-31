@@ -18,7 +18,7 @@ TEST_SOURCES = tests/win32/fake.c
 TEST_LIBS = -lm
 endif
 
-.PHONY: all output execute test
+.PHONY: all output execute test format lint
 
 all: output execute
 
@@ -31,3 +31,15 @@ execute:
 test:
 	$(TEST_CC) -std=c17 $(CFLAGS) $(TEST_FLAGS) -I"src" tests/test.c $(TEST_SOURCES) $(SOURCES) -o build/test $(TEST_LIBS)
 	./build/test
+
+# Every file that belongs to this project
+FILES = $(shell git ls-files --cached --others --exclude-standard "src/*.h" "src/*.c" "tests/*.h" "tests/*.c")
+
+# Format everything, with the style in .clang-format
+format:
+	clang-format -i $(FILES)
+
+# Check the format, and look for missing curly brackets and common mistakes
+lint:
+	clang-format --dry-run -Werror $(FILES)
+	clang-tidy --quiet $(SOURCES) src/main.c tests/test.c tests/win32/fake.c -- -std=c17 -I"tests/win32" -I"src"
