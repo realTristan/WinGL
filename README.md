@@ -1,5 +1,6 @@
 # WinGL ![Stars](https://img.shields.io/github/stars/realTristan/WinGL?color=brightgreen) ![Watchers](https://img.shields.io/github/watchers/realTristan/WinGL?label=Watchers)
-![image](https://github.com/realTristan/WinGL/assets/75189508/05f0881b-0a69-4965-a53c-46619e4a6d49)
+![shapes: one of everything that WinGL can draw](.github/shapes.webp)
+![paint: a drawing made with the mouse](.github/paint.webp)
 
 # Build
 WinGL only runs on Windows. It's written in C17. You need [CMake](https://cmake.org/download/) 3.21 or newer, and either Visual Studio 2022 or MinGW:
@@ -12,6 +13,8 @@ cmake --build out --config Release --target run
 For MinGW, add `-G "MinGW Makefiles"` to the first command. MinGW also works without CMake: `make`
 
 On Linux, `make` compiles it with MinGW and runs it with Wine: `sudo apt install make gcc-mingw-w64-x86-64 wine`
+
+On a Mac you can only run the tests (`make test`). Use a Windows computer or virtual machine for the demos.
 
 # Demos
 Run one by its name: `out\wingl-demo paint` or `make DEMO=paint`.
