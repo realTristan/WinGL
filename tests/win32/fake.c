@@ -3,26 +3,34 @@
 RECT fake_client_rect;
 int fake_open_contexts = 0;
 
-static MSG queue[16];
+#define QUEUE_SIZE 16
+
+static MSG queue[QUEUE_SIZE];
 static int queue_start = 0;
 static int queue_end = 0;
 static WNDPROC window_process = NULL;
 
 void fake_post(UINT message)
 {
-    queue[queue_end++ % 16] = (MSG){.message = message};
+    queue[queue_end % QUEUE_SIZE] = (MSG){.message = message};
+    queue_end++;
 }
 
 BOOL PeekMessageW(MSG *message, HWND wnd, UINT min, UINT max, UINT remove)
 {
-    (void)wnd, (void)min, (void)max, (void)remove;
+    (void)wnd;
+    (void)min;
+    (void)max;
+    (void)remove;
 
     if (queue_start == queue_end)
     {
         return 0;
     }
 
-    *message = queue[queue_start++ % 16];
+    *message = queue[queue_start % QUEUE_SIZE];
+    queue_start++;
+
     return 1;
 }
 
@@ -41,6 +49,7 @@ BOOL GetClientRect(HWND wnd, RECT *rect)
 {
     (void)wnd;
     *rect = fake_client_rect;
+
     return 1;
 }
 
@@ -54,7 +63,8 @@ HDC GetDC(HWND wnd)
 
 int ReleaseDC(HWND wnd, HDC dc)
 {
-    (void)wnd, (void)dc;
+    (void)wnd;
+    (void)dc;
     fake_open_contexts--;
 
     return 1;
@@ -69,7 +79,10 @@ BOOL TranslateMessage(const MSG *message)
 
 LRESULT DefWindowProcW(HWND wnd, UINT message, WPARAM w, LPARAM l)
 {
-    (void)wnd, (void)message, (void)w, (void)l;
+    (void)wnd;
+    (void)message;
+    (void)w;
+    (void)l;
 
     return 0;
 }
@@ -87,7 +100,12 @@ void Sleep(DWORD time)
 
 int MultiByteToWideChar(UINT page, DWORD flags, const char *in, int in_size, wchar_t *out, int out_size)
 {
-    (void)page, (void)flags, (void)in, (void)in_size, (void)out, (void)out_size;
+    (void)page;
+    (void)flags;
+    (void)in;
+    (void)in_size;
+    (void)out;
+    (void)out_size;
 
     return 0;
 }
@@ -104,14 +122,25 @@ HWND CreateWindowW(const wchar_t *class_name,
                    HINSTANCE instance,
                    void *param)
 {
-    (void)class_name, (void)title, (void)style, (void)x, (void)y, (void)width, (void)height, (void)parent,
-        (void)menu, (void)instance, (void)param;
+    (void)class_name;
+    (void)title;
+    (void)style;
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
+    (void)parent;
+    (void)menu;
+    (void)instance;
+    (void)param;
+
     return NULL;
 }
 
 BOOL ShowWindow(HWND wnd, int command)
 {
-    (void)wnd, (void)command;
+    (void)wnd;
+    (void)command;
 
     return 1;
 }
@@ -125,14 +154,16 @@ uint16_t RegisterClassW(const WNDCLASSW *wnd_class)
 
 HICON LoadIcon(HINSTANCE instance, const void *name)
 {
-    (void)instance, (void)name;
+    (void)instance;
+    (void)name;
 
     return NULL;
 }
 
 HCURSOR LoadCursor(HINSTANCE instance, const void *name)
 {
-    (void)instance, (void)name;
+    (void)instance;
+    (void)name;
 
     return NULL;
 }
@@ -151,7 +182,19 @@ int StretchDIBits(HDC dc,
                   UINT usage,
                   DWORD operation)
 {
-    (void)dc, (void)x, (void)y, (void)width, (void)height, (void)src_x, (void)src_y, (void)src_width,
-        (void)src_height, (void)pixels, (void)info, (void)usage, (void)operation;
+    (void)dc;
+    (void)x;
+    (void)y;
+    (void)width;
+    (void)height;
+    (void)src_x;
+    (void)src_y;
+    (void)src_width;
+    (void)src_height;
+    (void)pixels;
+    (void)info;
+    (void)usage;
+    (void)operation;
+
     return height;
 }

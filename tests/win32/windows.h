@@ -11,17 +11,28 @@
 #define CALLBACK
 #define WINAPI
 
-typedef int BOOL, INT;
+typedef int BOOL;
+typedef int INT;
 typedef unsigned int UINT;
+typedef char *PSTR;
 typedef uint32_t DWORD;
 typedef uintptr_t WPARAM;
-typedef intptr_t LPARAM, LRESULT;
-typedef struct Handle *HWND, *HDC, *HINSTANCE, *HICON, *HCURSOR, *HBRUSH;
+typedef intptr_t LPARAM;
+typedef intptr_t LRESULT;
+typedef struct Handle *HWND;
+typedef struct Handle *HDC;
+typedef struct Handle *HINSTANCE;
+typedef struct Handle *HICON;
+typedef struct Handle *HCURSOR;
+typedef struct Handle *HBRUSH;
 typedef LRESULT (*WNDPROC)(HWND, UINT, WPARAM, LPARAM);
 
 typedef struct
 {
-    int left, top, right, bottom;
+    int left;
+    int top;
+    int right;
+    int bottom;
 } RECT;
 
 typedef struct
@@ -35,10 +46,16 @@ typedef struct
 typedef struct
 {
     DWORD biSize;
-    int biWidth, biHeight, biPlanes, biBitCount;
-    DWORD biCompression, biSizeImage;
-    int biXPelsPerMeter, biYPelsPerMeter;
-    DWORD biClrUsed, biClrImportant;
+    int biWidth;
+    int biHeight;
+    int biPlanes;
+    int biBitCount;
+    DWORD biCompression;
+    DWORD biSizeImage;
+    int biXPelsPerMeter;
+    int biYPelsPerMeter;
+    DWORD biClrUsed;
+    DWORD biClrImportant;
 } BITMAPINFOHEADER;
 
 typedef struct
@@ -51,12 +68,14 @@ typedef struct
 {
     UINT style;
     WNDPROC lpfnWndProc;
-    int cbClsExtra, cbWndExtra;
+    int cbClsExtra;
+    int cbWndExtra;
     HINSTANCE hInstance;
     HICON hIcon;
     HCURSOR hCursor;
     HBRUSH hbrBackground;
-    const wchar_t *lpszMenuName, *lpszClassName;
+    const wchar_t *lpszMenuName;
+    const wchar_t *lpszClassName;
 } WNDCLASSW, WNDCLASS;
 
 enum
