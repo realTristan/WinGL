@@ -13,6 +13,45 @@ For MinGW, add `-G "MinGW Makefiles"` to the first command. MinGW also works wit
 
 On Linux, `make` compiles it with MinGW and runs it with Wine: `sudo apt install make gcc-mingw-w64-x86-64 wine`
 
+# Demos
+Run one by its name: `out\wingl-demo paint` or `make DEMO=paint`.
+
+- `shapes` (default): one of everything
+- `paint`: paint with the left mouse button and erase with the right one. Press 1 to 8 or click on a color to change it, use the wheel to change the size of the brush, and press C to clear
+
+# Example
+This is called with every message, and with an empty one when there's nothing to do. `src/main.c` opens the window for it.
+
+```c
+void message_callback(MSG message)
+{
+    if (event_quit(message))
+    {
+        return;
+    }
+
+    if (event_resize(message))
+    {
+        size_frame(message.hwnd, frame);
+    }
+
+    input_update(&input, message);
+
+    if (input.was_pressed[VK_SPACE])
+    {
+        color = COLOR_RED;
+    }
+
+    // Draw everything into the frame, then show all of it at once
+    clear_wnd(frame, COLOR_BLACK);
+    draw_filled_circle(frame, input.mouse, 20, color);
+    update_frame(frame);
+    input_end_frame(&input);
+}
+```
+
+Only the parts of a shape that are inside of the frame are drawn, so it doesn't matter how far a line goes past it.
+
 # Tests
 `make test`. This works on Windows, macOS and Linux, since the tests don't open a window. With CMake:
 
@@ -32,9 +71,10 @@ ctest --test-dir out -C Release
 - [X] Rectangles
 - [X] Circles, Ellipses
 - [X] Polygons
+- [X] Filled Shapes
 - [ ] Text
 - [ ] Images
-- [ ] Key Input
+- [X] Key Input, Mouse Input
 - [ ] Make C++ Implementations
 
 # License
