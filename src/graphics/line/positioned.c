@@ -7,8 +7,27 @@
 #include "../pixel/pixel.h"
 #include <stdint.h>
 #include <math.h>
-#include <stdbool.h>
 #include <stdlib.h>
+
+/**
+ * @brief Gets the pixels of a line that are inside of the frame, along one of its sides
+ *
+ * @param start The x or y where the line starts
+ * @param end The x or y where the line ends. The line doesn't include this pixel
+ * @param size The width or height of the frame
+ * @return Range The first and last pixel
+ */
+static Range get_visible_pixels(int start, int end, int size)
+{
+    Range pixels = {.first = 0, .last = size - 1};
+
+    if (end < start)
+    {
+        return get_overlap(pixels, (int64_t)end + 1, start);
+    }
+
+    return get_overlap(pixels, start, (int64_t)end - 1);
+}
 
 /**
  * @brief Draws a line on the screen horizontal
@@ -22,11 +41,10 @@
  */
 void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
-    // The line doesn't include its end, so going to the left it starts one pixel later
-    int x_length = abs(end.x - start.x);
-    int left = end.x < start.x ? end.x + 1 : start.x;
+    Range pixels = get_visible_pixels(start.x, end.x, frame->width);
+    int length = pixels.last - pixels.first + 1;
 
-    draw_block(frame, (Vec2D){left, start.y}, x_length, width, color);
+    draw_block(frame, (Vec2D){pixels.first, start.y}, length, width, color);
 }
 
 /**
@@ -41,29 +59,26 @@ void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint3
  */
 void draw_positioned_line_vertical(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
-    int y_length = abs(end.y - start.y);
-    int top = end.y < start.y ? end.y + 1 : start.y;
+    Range pixels = get_visible_pixels(start.y, end.y, frame->height);
+    int length = pixels.last - pixels.first + 1;
 
-    draw_block(frame, (Vec2D){start.x, top}, width, y_length, color);
+    draw_block(frame, (Vec2D){start.x, pixels.first}, width, length, color);
 }
 
 /**
- * @brief Gets the steps of a line that are inside of the frame. Every step goes one pixel
- * further along the longest side of the line
+ * @brief Gets where a line is on its shortest side
  *
- * @param start The x or y where the line starts
- * @param length The length of the longest side. It's negative when going to the left or up
- * @param size The width or height of the frame
- * @return Range The first and last step
+ * @param step How far the line went on its longest side
+ * @param length The length of the longest side
+ * @param start The x or y where the shortest side starts
+ * @param end The x or y where the shortest side ends
+ * @return int The x or y
  */
-static Range get_visible_steps(int start, int length, int size)
+static int get_position_at(int64_t step, int64_t length, int start, int end)
 {
-    // Going backwards, the line enters the frame from the other side
-    int64_t first = length < 0 ? (int64_t)start - (size - 1) : -(int64_t)start;
-    int64_t last = length < 0 ? start : (int64_t)size - 1 - start;
-    Range steps = {.first = 0, .last = abs(length) - 1};
+    double offset = (double)end - start;
 
-    return get_overlap(steps, first, last);
+    return (int)(start + llround(offset * (double)step / (double)length));
 }
 
 /**
@@ -78,25 +93,31 @@ static Range get_visible_steps(int start, int length, int size)
  */
 void draw_positioned_line_diagonal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
-    // Go along the longest side, so that there aren't any gaps in the line
-    int x_length = end.x - start.x;
-    int y_length = end.y - start.y;
-    bool is_steep = abs(y_length) > abs(x_length);
-    int length = is_steep ? abs(y_length) : abs(x_length);
+    // The distance between two ints doesn't always fit in an int
+    int64_t x_length = llabs((int64_t)end.x - start.x);
+    int64_t y_length = llabs((int64_t)end.y - start.y);
 
-    // Thicken steep lines sideways and flat lines downwards, like the ones above
-    int block_width = is_steep ? width : 1;
-    int block_height = is_steep ? 1 : width;
-
-    Range steps = is_steep ? get_visible_steps(start.y, y_length, frame->height)
-                           : get_visible_steps(start.x, x_length, frame->width);
-
-    for (int i = steps.first; i <= steps.last; i++)
+    // Go along the longest side, so that there aren't any gaps in the line. Steep lines get
+    // thicker sideways and flat lines downwards, like the ones above
+    if (y_length > x_length)
     {
-        int x = start.x + (int)lround((double)x_length * i / length);
-        int y = start.y + (int)lround((double)y_length * i / length);
+        Range rows = get_visible_pixels(start.y, end.y, frame->height);
 
-        draw_block(frame, (Vec2D){x, y}, block_width, block_height, color);
+        for (int y = rows.first; y <= rows.last; y++)
+        {
+            int x = get_position_at(llabs((int64_t)y - start.y), y_length, start.x, end.x);
+            draw_block(frame, (Vec2D){x, y}, width, 1, color);
+        }
+    }
+    else
+    {
+        Range columns = get_visible_pixels(start.x, end.x, frame->width);
+
+        for (int x = columns.first; x <= columns.last; x++)
+        {
+            int y = get_position_at(llabs((int64_t)x - start.x), x_length, start.y, end.y);
+            draw_block(frame, (Vec2D){x, y}, 1, width, color);
+        }
     }
 }
 
