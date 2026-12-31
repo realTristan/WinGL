@@ -95,22 +95,4 @@ bool event_mouseup(MSG message);
  */
 bool event_mousewheel(MSG message);
 
-/**
- * @brief Checks if the event is a mousehover event
- *
- * @param message The message
- * @return true
- * @return false
- */
-bool event_mousehover(MSG message);
-
-/**
- * @brief Checks if the event is a mouseleave event
- *
- * @param message The message
- * @return true
- * @return false
- */
-bool event_mouseleave(MSG message);
-
 #endif // WINDOW_EVENTS_H

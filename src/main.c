@@ -65,7 +65,7 @@ static void draw_demo(void)
  * @param message The message
  * @return void
  */
-void message_callback(MSG message)
+static void message_callback(MSG message)
 {
     // The window is already gone when it quits
     if (event_quit(message))

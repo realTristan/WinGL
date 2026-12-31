@@ -27,8 +27,8 @@ void draw_ellipse(Frame *frame, Vec2D center, float rx, float ry, uint32_t color
     float inner_ry = ry - thickness;
     bool is_filled = inner_rx <= 0 || inner_ry <= 0;
 
-    Range rows = get_visible_offsets(center.y, (int)ceilf(ry), frame->height);
-    Range columns = get_visible_offsets(center.x, (int)ceilf(rx), frame->width);
+    Range rows = get_visible_offsets(center.y, ceilf(ry), frame->height);
+    Range columns = get_visible_offsets(center.x, ceilf(rx), frame->width);
 
     // drawing the pixels that are inside of the outer ellipse, but not inside of the inner one
     for (int y = rows.first; y <= rows.last; ++y)
@@ -53,15 +53,17 @@ void draw_filled_ellipse(Frame *frame, Vec2D center, float rx, float ry, uint32_
         return;
     }
 
-    Range rows = get_visible_offsets(center.y, (int)ry, frame->height);
+    Range rows = get_visible_offsets(center.y, ry, frame->height);
 
     for (int y = rows.first; y <= rows.last; ++y)
     {
         // how far the ellipse goes to both sides in this row
         float height = y / ry;
-        int half_width = (int)(rx * sqrtf(1 - height * height));
+        float half_width = rx * sqrtf(1 - height * height);
+        Range columns = get_visible_offsets(center.x, half_width, frame->width);
+        int length = columns.last - columns.first + 1;
 
-        draw_block(frame, (Vec2D){center.x - half_width, center.y + y}, 2 * half_width + 1, 1, color);
+        draw_block(frame, (Vec2D){center.x + columns.first, center.y + y}, length, 1, color);
     }
 }
 

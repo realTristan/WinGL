@@ -39,7 +39,7 @@ static Range get_visible_pixels(int start, int end, int size)
  * @param width The width of the line
  * @return void
  */
-void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
+static void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
     Range pixels = get_visible_pixels(start.x, end.x, frame->width);
     int length = pixels.last - pixels.first + 1;
@@ -57,7 +57,7 @@ void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint3
  * @param width The width of the line
  * @return void
  */
-void draw_positioned_line_vertical(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
+static void draw_positioned_line_vertical(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
     Range pixels = get_visible_pixels(start.y, end.y, frame->height);
     int length = pixels.last - pixels.first + 1;
@@ -91,7 +91,7 @@ static int get_position_at(int64_t step, int64_t length, int start, int end)
  * @param width The width of the line
  * @return void
  */
-void draw_positioned_line_diagonal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
+static void draw_positioned_line_diagonal(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
     // The distance between two ints doesn't always fit in an int
     int64_t x_length = llabs((int64_t)end.x - start.x);

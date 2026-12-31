@@ -13,6 +13,12 @@
 
 #define MIN_POINTS 3 // a polygon with less is just a line
 
+// steep lines get thicker sideways, and flat ones downwards
+static bool is_steep(Vec2D from, Vec2D to)
+{
+    return llabs((int64_t)to.y - from.y) > llabs((int64_t)to.x - from.x);
+}
+
 void draw_polygon(Frame *frame, Vec2D *points, int num_points, uint32_t color, int thickness)
 {
     if (num_points < MIN_POINTS)
@@ -23,8 +29,15 @@ void draw_polygon(Frame *frame, Vec2D *points, int num_points, uint32_t color, i
     for (int i = 0; i < num_points; ++i)
     {
         // the last point goes back to the first one
+        int previous = (i + num_points - 1) % num_points;
         int next = (i + 1) % num_points;
         draw_positioned_line(frame, points[i], points[next], color, thickness);
+
+        // there's a gap in the corner between a steep line and a flat one
+        if (is_steep(points[previous], points[i]) != is_steep(points[i], points[next]))
+        {
+            draw_block(frame, points[i], thickness, thickness, color);
+        }
     }
 }
 
@@ -96,6 +109,7 @@ void draw_filled_polygon(Frame *frame, Vec2D *points, int num_points, uint32_t c
     }
 
     Range rows = find_visible_rows(points, num_points, frame->height);
+    Range columns = {.first = 0, .last = frame->width - 1};
 
     for (int y = rows.first; y <= rows.last; ++y)
     {
@@ -104,7 +118,8 @@ void draw_filled_polygon(Frame *frame, Vec2D *points, int num_points, uint32_t c
         // the inside is in between every two sides
         for (int i = 0; i + 1 < count; i += 2)
         {
-            draw_block(frame, (Vec2D){crossings[i], y}, crossings[i + 1] - crossings[i], 1, color);
+            Range pixels = get_overlap(columns, crossings[i], (int64_t)crossings[i + 1] - 1);
+            draw_block(frame, (Vec2D){pixels.first, y}, pixels.last - pixels.first + 1, 1, color);
         }
     }
 

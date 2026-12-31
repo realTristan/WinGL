@@ -126,28 +126,4 @@ bool event_mousewheel(MSG message)
     return message.message == WM_MOUSEWHEEL;
 }
 
-/**
- * @brief Checks if the event is a mousehover event
- *
- * @param message The message
- * @return true
- * @return false
- */
-bool event_mousehover(MSG message)
-{
-    return message.message == WM_MOUSEHOVER;
-}
-
-/**
- * @brief Checks if the event is a mouseleave event
- *
- * @param message The message
- * @return true
- * @return false
- */
-bool event_mouseleave(MSG message)
-{
-    return message.message == WM_MOUSELEAVE;
-}
-
 #endif // WINDOW_EVENTS_C

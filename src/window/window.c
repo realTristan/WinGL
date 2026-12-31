@@ -50,7 +50,7 @@ uint32_t *frame_at(Frame *frame, Vec2D pos)
     return &frame->pixels[pos.x + pos.y * frame->width];
 }
 
-void close_wnd()
+void close_wnd(void)
 {
     PostQuitMessage(0);
 }
