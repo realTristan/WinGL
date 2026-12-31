@@ -6,6 +6,15 @@
 #include <stdio.h>
 
 /**
+ * @brief Checks if there is no event. open_message_context uses this when nothing happens
+ *
+ * @param message The message
+ * @return true
+ * @return false
+ */
+bool event_none(MSG message);
+
+/**
  * @brief Checks if the event is a quit event
  *
  * @param message The message

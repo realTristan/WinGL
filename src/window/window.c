@@ -10,10 +10,22 @@
 #include "frame.h"
 #include "../common/vec2d.h"
 
-// Windows sends WM_SIZE straight to WindowProcessMessage instead of putting it in the message
-// queue. It's saved here, so that open_message_context can pass it on
-static MSG resize_message;
-static bool was_resized = false;
+// Windows sends some messages straight to WindowProcessMessage instead of putting them in the
+// message queue. They are saved here, so that open_message_context can pass them on
+typedef struct SavedMessage
+{
+    MSG message;
+    bool is_waiting;
+} SavedMessage;
+
+static SavedMessage saved_resize;
+static SavedMessage saved_focus_loss;
+
+// The function that open_message_context was called with, or NULL
+static void (*message_function)(MSG) = NULL;
+
+// Windows doesn't return from DispatchMessage while the border or title bar is dragged
+static bool is_being_dragged = false;
 
 // How long to wait when nothing happens, in milliseconds
 #define IDLE_TIME 1
@@ -119,21 +131,22 @@ static MessageResult pass_on_messages(void (*function)(MSG))
     return result;
 }
 
-// Call the function with the last resize. Returns false if there wasn't any
-static bool pass_on_resize(void (*function)(MSG))
+// Call the function with a saved message. Returns false if there wasn't any
+static bool pass_on_saved(SavedMessage *saved, void (*function)(MSG))
 {
-    if (!was_resized)
+    if (!saved->is_waiting)
     {
         return false;
     }
 
-    was_resized = false;
-    function(resize_message);
+    saved->is_waiting = false;
+    function(saved->message);
 
     return true;
 }
 
-void open_message_context(void (*function)(MSG))
+// Call the function until there's a quit message
+static void run_message_loop(void (*function)(MSG))
 {
     for (;;)
     {
@@ -144,15 +157,23 @@ void open_message_context(void (*function)(MSG))
             return;
         }
 
-        bool had_resize = pass_on_resize(function);
+        bool had_resize = pass_on_saved(&saved_resize, function);
+        bool had_focus_loss = pass_on_saved(&saved_focus_loss, function);
 
         // Keep drawing when nothing happens, but don't use the whole CPU for it
-        if (result == NO_MESSAGES && !had_resize)
+        if (result == NO_MESSAGES && !had_resize && !had_focus_loss)
         {
             function((MSG){0});
             Sleep(IDLE_TIME);
         }
     }
+}
+
+void open_message_context(void (*function)(MSG))
+{
+    message_function = function;
+    run_message_loop(function);
+    message_function = NULL;
 }
 
 void update_frame(Frame *frame)
@@ -288,27 +309,75 @@ HWND init_wnd_handle(const wchar_t *class_name, char *title, HINSTANCE hInstance
     return wnd_handle;
 }
 
-// Save a resize for open_message_context
-static void save_resize(HWND wnd_handle, UINT message, WPARAM wParam, LPARAM lParam)
+// Pass on a resize right away while the window is being dragged, so that it doesn't stay empty
+// until the mouse is released
+static void handle_resize(MSG message)
 {
-    resize_message = (MSG){
+    saved_resize = (SavedMessage){.message = message, .is_waiting = true};
+
+    if (is_being_dragged && message_function != NULL)
+    {
+        pass_on_saved(&saved_resize, message_function);
+    }
+}
+
+// Keep getting messages while a mouse button is held down, even if the mouse leaves the window
+static void capture_mouse(HWND wnd_handle, WPARAM held_buttons)
+{
+    if (held_buttons & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON))
+    {
+        SetCapture(wnd_handle);
+    }
+    else
+    {
+        ReleaseCapture();
+    }
+}
+
+LRESULT CALLBACK WindowProcessMessage(HWND wnd_handle, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    MSG full_message = {
         .hwnd = wnd_handle,
         .message = message,
         .wParam = wParam,
         .lParam = lParam,
     };
 
-    was_resized = true;
-}
-
-LRESULT CALLBACK WindowProcessMessage(HWND wnd_handle, UINT message, WPARAM wParam, LPARAM lParam)
-{
     switch (message)
     {
     case WM_SIZE:
-        save_resize(wnd_handle, message, wParam, lParam);
+        handle_resize(full_message);
 
         return 0;
+
+    case WM_ENTERSIZEMOVE:
+        is_being_dragged = true;
+
+        return 0;
+
+    case WM_EXITSIZEMOVE:
+        is_being_dragged = false;
+
+        return 0;
+
+    case WM_KILLFOCUS:
+        saved_focus_loss = (SavedMessage){.message = full_message, .is_waiting = true};
+
+        return 0;
+
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+    case WM_MBUTTONDOWN:
+    case WM_MBUTTONUP:
+        capture_mouse(wnd_handle, wParam);
+
+        return 0;
+
+    case WM_ERASEBKGND:
+        // The frame covers all of the window. Clearing it first would only make it flicker
+        return 1;
 
     case WM_DESTROY:
         close_wnd();

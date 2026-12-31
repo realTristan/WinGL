@@ -70,6 +70,9 @@ void update_message(MSG *message);
  * @brief Opens a message context. This calls the function once for every message, and with
  * an empty message whenever there aren't any. It returns after a quit message
  *
+ * While the window is being resized, the function gets called in the middle of that. Drawing on
+ * event_resize keeps the window filled
+ *
  * @param function The message callback function
  */
 void open_message_context(void (*function)(MSG));
