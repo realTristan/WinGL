@@ -21,6 +21,9 @@ cmake --build out --config Release
 ctest --test-dir out -C Release
 ```
 
+# Style
+`make format` formats the code, and `make lint` checks it (including missing curly brackets). They need `clang-format` and `clang-tidy`.
+
 # Todo
 - [X] Open a window
 - [X] Messages, Message Contexts, Message Handling Functions
