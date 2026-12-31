@@ -5,7 +5,7 @@
 #include "../../common/vec2d.h"
 
 /**
- * @brief Draws a circle on the screen
+ * @brief Draws a white circle on the screen
  *
  * @param frame The frame
  * @param pos The position of the circle

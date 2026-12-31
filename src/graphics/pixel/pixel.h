@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 /**
- * @brief Draws a pixel
+ * @brief Draws a pixel. Nothing happens if it's outside of the frame
  * 
  * @param frame The frame
  * @param pos The position

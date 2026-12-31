@@ -18,7 +18,7 @@ typedef struct Vec2D
  * @brief Substract two vectors
  * 
  */
-inline Vec2D vec2d_sub(Vec2D a, Vec2D b)
+static inline Vec2D vec2d_sub(Vec2D a, Vec2D b)
 {
     return (Vec2D){a.x - b.x, a.y - b.y};
 }
@@ -27,7 +27,7 @@ inline Vec2D vec2d_sub(Vec2D a, Vec2D b)
  * @brief Add two vectors
  * 
  */
-inline Vec2D vec2d_add(Vec2D a, Vec2D b)
+static inline Vec2D vec2d_add(Vec2D a, Vec2D b)
 {
     return (Vec2D){a.x + b.x, a.y + b.y};
 }
@@ -36,7 +36,7 @@ inline Vec2D vec2d_add(Vec2D a, Vec2D b)
  * @brief Multiply two vectors
  * 
  */
-inline Vec2D vec2d_mul(Vec2D a, Vec2D b)
+static inline Vec2D vec2d_mul(Vec2D a, Vec2D b)
 {
     return (Vec2D){a.x * b.x, a.y * b.y};
 }

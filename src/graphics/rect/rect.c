@@ -21,8 +21,8 @@ void draw_rectangle(Frame *frame, Vec2D top_left, Vec2D size, uint32_t color, in
     //draw top horizontal line
     draw_positioned_line(frame, top_left, (Vec2D){top_left.x + size.x, top_left.y}, color, thickness);
 
-    //draw bottom horizontal line
-    draw_positioned_line(frame, (Vec2D){top_left.x, top_left.y + size.y}, (Vec2D){top_left.x + size.x, top_left.y + size.y}, color, thickness);
+    //draw bottom horizontal line, including the bottom right corner
+    draw_positioned_line(frame, (Vec2D){top_left.x, top_left.y + size.y}, (Vec2D){top_left.x + size.x + thickness, top_left.y + size.y}, color, thickness);
 
     //draw left vertical line
     draw_positioned_line(frame, top_left, (Vec2D){top_left.x, top_left.y + size.y}, color, thickness);

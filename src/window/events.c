@@ -1,6 +1,7 @@
-#ifndef WINDOW_EVENTS_H
-#define WINDOW_EVENTS_H
+#ifndef WINDOW_EVENTS_C
+#define WINDOW_EVENTS_C
 
+#include "events.h"
 #include <windows.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -137,4 +138,4 @@ bool event_mouseleave(MSG message)
     return message.message == WM_MOUSELEAVE;
 }
 
-#endif // WINDOW_EVENTS_H
+#endif // WINDOW_EVENTS_C
