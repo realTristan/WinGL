@@ -62,7 +62,8 @@ Vec2D get_wnd_size(HWND wnd_handle);
  * @brief Handles all of the waiting messages. This is only for making your own loop, which
  * has to stop when event_quit is true. open_message_context does all of that already
  *
- * @param message Set to the last message, or to zero if there wasn't any
+ * @param message Set to the last message, or to zero if there wasn't any. This stops at a quit
+ * message
  */
 void update_message(MSG *message);
 

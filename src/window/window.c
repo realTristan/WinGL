@@ -105,7 +105,8 @@ void update_message(MSG *message)
 
     bool had_message = true;
 
-    while (had_message)
+    // Another message can come after the quit one, but it can't replace that
+    while (had_message && message->message != WM_QUIT)
     {
         had_message = handle_next_message(message);
     }

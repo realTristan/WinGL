@@ -295,6 +295,23 @@ static void test_far_away_shapes(void)
     draw_positioned_line(&frame, (Vec2D){FAR_AWAY, 50}, (Vec2D){-FAR_AWAY, 50}, COLOR_WHITE, 1);
     CHECK(count() == SIZE);
 
+    // The length of these doesn't fit in an int
+    const int FURTHER_AWAY = 2000000000;
+
+    clear();
+    draw_positioned_line(&frame, (Vec2D){FURTHER_AWAY, 50}, (Vec2D){-FURTHER_AWAY, 50}, COLOR_WHITE, 1);
+    CHECK(count() == SIZE);
+
+    clear();
+    draw_positioned_line(&frame, (Vec2D){50, -FURTHER_AWAY}, (Vec2D){50, FURTHER_AWAY}, COLOR_WHITE, 1);
+    CHECK(count() == SIZE);
+
+    clear();
+    draw_positioned_line(
+        &frame, (Vec2D){-FURTHER_AWAY, -FURTHER_AWAY}, (Vec2D){FURTHER_AWAY, FURTHER_AWAY}, COLOR_WHITE, 1);
+    CHECK(count() == SIZE);
+    CHECK(is_set(0, 0));
+
     clear();
     draw_filled_circle(&frame, (Vec2D){50, FAR_AWAY}, FAR_AWAY, COLOR_WHITE);
     CHECK(count() > PIXEL_COUNT * 9 / 10);
@@ -685,6 +702,14 @@ static void test_update_message(void)
     // An old message isn't kept
     update_message(&message);
     CHECK(!event_keydown(message));
+
+    // A message after the quit one doesn't replace it, or the window's loop would never stop
+    fake_post(WM_QUIT);
+    fake_post(WM_KEYDOWN);
+    update_message(&message);
+    CHECK(event_quit(message));
+    update_message(&message);
+    CHECK(event_keydown(message));
 }
 
 static void test_window(void)
