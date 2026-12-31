@@ -7,13 +7,13 @@
 
 /**
  * @brief The frame
- * 
+ *
  * @param width The width of the frame
  * @param height The height of the frame
  * @param pixels The pixels of the frame
  * @param bitmap_info The bitmap info of the frame
  * @param device_context The device context of the frame
- * 
+ *
  */
 typedef struct Frame
 {

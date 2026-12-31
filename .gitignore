@@ -1,0 +1,6 @@
+.DS_Store
+
+# Build files
+build/*
+!build/.gitkeep
+out/

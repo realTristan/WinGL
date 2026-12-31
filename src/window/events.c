@@ -1,16 +1,29 @@
-#ifndef WINDOW_EVENTS_H
-#define WINDOW_EVENTS_H
+#ifndef WINDOW_EVENTS_C
+#define WINDOW_EVENTS_C
 
+#include "events.h"
 #include <windows.h>
 #include <stdbool.h>
 #include <stdio.h>
 
 /**
- * @brief Checks if the event is a quit event
- * 
+ * @brief Checks if there is no event. open_message_context uses this when nothing happens
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
+ */
+bool event_none(MSG message)
+{
+    return message.message == WM_NULL;
+}
+
+/**
+ * @brief Checks if the event is a quit event
+ *
+ * @param message The message
+ * @return true
+ * @return false
  */
 bool event_quit(MSG message)
 {
@@ -19,10 +32,10 @@ bool event_quit(MSG message)
 
 /**
  * @brief Checks if the event is a resize event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_resize(MSG message)
 {
@@ -31,10 +44,10 @@ bool event_resize(MSG message)
 
 /**
  * @brief Checks if the event is a keydown event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_keydown(MSG message)
 {
@@ -43,10 +56,10 @@ bool event_keydown(MSG message)
 
 /**
  * @brief Checks if the event is a keyup event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_keyup(MSG message)
 {
@@ -55,10 +68,10 @@ bool event_keyup(MSG message)
 
 /**
  * @brief Checks if the event is a keypress event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_keypress(MSG message)
 {
@@ -67,10 +80,10 @@ bool event_keypress(MSG message)
 
 /**
  * @brief Checks if the event is a mousemove event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mousemove(MSG message)
 {
@@ -79,10 +92,10 @@ bool event_mousemove(MSG message)
 
 /**
  * @brief Checks if the event is a mousedown event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mousedown(MSG message)
 {
@@ -91,10 +104,10 @@ bool event_mousedown(MSG message)
 
 /**
  * @brief Checks if the event is a mouseup event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mouseup(MSG message)
 {
@@ -103,10 +116,10 @@ bool event_mouseup(MSG message)
 
 /**
  * @brief Checks if the event is a mousewheel event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mousewheel(MSG message)
 {
@@ -115,10 +128,10 @@ bool event_mousewheel(MSG message)
 
 /**
  * @brief Checks if the event is a mousehover event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mousehover(MSG message)
 {
@@ -127,14 +140,14 @@ bool event_mousehover(MSG message)
 
 /**
  * @brief Checks if the event is a mouseleave event
- * 
+ *
  * @param message The message
- * @return true 
- * @return false 
+ * @return true
+ * @return false
  */
 bool event_mouseleave(MSG message)
 {
     return message.message == WM_MOUSELEAVE;
 }
 
-#endif // WINDOW_EVENTS_H
+#endif // WINDOW_EVENTS_C
