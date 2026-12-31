@@ -4,6 +4,7 @@
 #include "../../common/vec2d.h" //for Vec2D type
 #include "../../window/frame.h" //for frame type
 #include "../line/positioned.h" //for the draw_positioned_line function
+#include "../pixel/pixel.h"     //for the draw_block function
 #include <stdint.h>             //for uint32_t type
 #include "rect.h"               //function declaration for draw_rectangle
 
@@ -30,6 +31,20 @@ void draw_rectangle(Frame *frame, Vec2D top_left, Vec2D size, uint32_t color, in
     draw_positioned_line(frame, bottom_left, bottom_end, color, thickness);
     draw_positioned_line(frame, top_left, bottom_left, color, thickness);
     draw_positioned_line(frame, top_right, bottom_right, color, thickness);
+}
+
+/**
+ * @brief draws a rectangle without a hole in it
+ *
+ * @param frame the frame where to draw the rectangle
+ * @param top_left the top left corner of the rectangle
+ * @param size the size of the rectangle (width x height)
+ * @param color the color of the rectangle
+ * @return void
+ */
+void draw_filled_rectangle(Frame *frame, Vec2D top_left, Vec2D size, uint32_t color)
+{
+    draw_block(frame, top_left, size.x, size.y, color);
 }
 
 #endif // GRAPHICS_RECT_C

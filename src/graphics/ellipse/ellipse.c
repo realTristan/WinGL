@@ -10,7 +10,7 @@
 #include <stdbool.h>
 
 // how far a position is from the center. this is 1 on the ellipse, and more outside of it
-static float get_ellipse_distance(int x, int y, float rx, float ry)
+static float get_ellipse_distance(float x, float y, float rx, float ry)
 {
     return (x * x) / (rx * rx) + (y * y) / (ry * ry);
 }
@@ -27,13 +27,13 @@ void draw_ellipse(Frame *frame, Vec2D center, float rx, float ry, uint32_t color
     float inner_ry = ry - thickness;
     bool is_filled = inner_rx <= 0 || inner_ry <= 0;
 
-    int first_x = -(int)ceilf(rx);
-    int first_y = -(int)ceilf(ry);
+    Range rows = get_visible_offsets(center.y, (int)ceilf(ry), frame->height);
+    Range columns = get_visible_offsets(center.x, (int)ceilf(rx), frame->width);
 
     // drawing the pixels that are inside of the outer ellipse, but not inside of the inner one
-    for (int y = first_y; y <= ry; ++y)
+    for (int y = rows.first; y <= rows.last; ++y)
     {
-        for (int x = first_x; x <= rx; ++x)
+        for (int x = columns.first; x <= columns.last; ++x)
         {
             bool is_inside = get_ellipse_distance(x, y, rx, ry) <= 1;
             bool is_border = is_filled || get_ellipse_distance(x, y, inner_rx, inner_ry) > 1;
@@ -43,6 +43,25 @@ void draw_ellipse(Frame *frame, Vec2D center, float rx, float ry, uint32_t color
                 draw_pixel(frame, (Vec2D){center.x + x, center.y + y}, color);
             }
         }
+    }
+}
+
+void draw_filled_ellipse(Frame *frame, Vec2D center, float rx, float ry, uint32_t color)
+{
+    if (rx <= 0 || ry <= 0)
+    {
+        return;
+    }
+
+    Range rows = get_visible_offsets(center.y, (int)ry, frame->height);
+
+    for (int y = rows.first; y <= rows.last; ++y)
+    {
+        // how far the ellipse goes to both sides in this row
+        float height = y / ry;
+        int half_width = (int)(rx * sqrtf(1 - height * height));
+
+        draw_block(frame, (Vec2D){center.x - half_width, center.y + y}, 2 * half_width + 1, 1, color);
     }
 }
 

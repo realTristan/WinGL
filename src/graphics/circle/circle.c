@@ -3,6 +3,7 @@
 
 #include "../../common/colors.h"
 #include "../../common/vec2d.h"
+#include "../ellipse/ellipse.h"
 #include "../pixel/pixel.h"
 #include "../../window/frame.h"
 #include "circle.h"
@@ -46,10 +47,12 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
     double middle = radius * cos(half_side);
 
     int size = (int)ceil(radius);
+    Range rows = get_visible_offsets(pos.y, size, frame->height);
+    Range columns = get_visible_offsets(pos.x, size, frame->width);
 
-    for (int y = -size; y <= size; y++)
+    for (int y = rows.first; y <= rows.last; y++)
     {
-        for (int x = -size; x <= size; x++)
+        for (int x = columns.first; x <= columns.last; x++)
         {
             double distance = sqrt((double)x * x + (double)y * y);
 
@@ -67,6 +70,20 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
             }
         }
     }
+}
+
+/**
+ * @brief Draws a circle without a hole in it
+ *
+ * @param frame The frame
+ * @param pos The position of the center
+ * @param radius The radius of the circle
+ * @param color The color of the circle
+ * @return void
+ */
+void draw_filled_circle(Frame *frame, Vec2D pos, float radius, uint32_t color)
+{
+    draw_filled_ellipse(frame, pos, radius, radius, color);
 }
 
 #endif // GRAPHICS_CIRCLE_C
