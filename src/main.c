@@ -2,53 +2,46 @@
 #define MAIN
 
 #include <windows.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "window/window.h"
 #include "window/events.h"
 #include "window/frame.h"
-#include "common/colors.h"
-#include "common/vec2d.h"
-#include "graphics/line/positioned.h"
-#include "graphics/line/angled.h"
-#include "graphics/circle/circle.h"
-#include "graphics/ellipse/ellipse.h"
-#include "graphics/polygon/polygon.h"
-#include "graphics/rect/rect.h"
+#include "window/input.h"
+#include "testing/paint.h"
+#include "testing/shapes.h"
 
 #define CLASS_NAME L"wnd_class"
 #define WINDOW_TITLE "WinGL - Win32 Graphics Library"
 
-#define LINE_WIDTH 5
-#define LINE_LENGTH 100
-#define CIRCLE_SIDES 100
+typedef struct Demo
+{
+    const char *name;
+    void (*draw)(Frame *frame, const Input *input);
+} Demo;
 
-// The frame. This is global since the message callback can't be given anything else
+// The first one is started when there is no name given
+static const Demo DEMOS[] = {
+    {"shapes", draw_shapes_demo},
+    {"paint", draw_paint_demo},
+};
+
+#define NUM_DEMOS ((int)(sizeof(DEMOS) / sizeof(DEMOS[0])))
+
+// These are global since the message callback can't be given anything else
+static const Demo *demo;
 static Frame *frame;
+static Input input = {0};
+static bool has_changed = false;
 
-static void draw_positioned_lines(void)
+static void draw_demo(void)
 {
-    draw_positioned_line(frame, (Vec2D){100, 300}, (Vec2D){200, 480}, COLOR_WHITE, LINE_WIDTH);
-    draw_positioned_line(frame, (Vec2D){600, 100}, (Vec2D){600, 300}, COLOR_WHITE, LINE_WIDTH);
-    draw_positioned_line(frame, (Vec2D){300, 100}, (Vec2D){500, 100}, COLOR_WHITE, LINE_WIDTH);
-}
-
-static void draw_angled_lines(void)
-{
-    draw_angled_line(frame, (Vec2D){400, 400}, 45, LINE_LENGTH, COLOR_WHITE, LINE_WIDTH);
-    draw_angled_line(frame, (Vec2D){200, 600}, 0, LINE_LENGTH, COLOR_WHITE, LINE_WIDTH);
-    draw_angled_line(frame, (Vec2D){800, 500}, 135, LINE_LENGTH, COLOR_WHITE, LINE_WIDTH);
-}
-
-static void draw_shapes(void)
-{
-    Vec2D triangle[] = {{60, 100}, {200, 60}, {240, 200}};
-    int num_points = sizeof(triangle) / sizeof(triangle[0]);
-
-    draw_circle(frame, (Vec2D){400, 400}, 100, LINE_WIDTH, CIRCLE_SIDES);
-    draw_ellipse(frame, (Vec2D){760, 330}, 100, 50, COLOR_CYAN, LINE_WIDTH);
-    draw_rectangle(frame, (Vec2D){700, 100}, (Vec2D){120, 80}, COLOR_RED, LINE_WIDTH);
-    draw_polygon(frame, triangle, num_points, COLOR_GREEN, LINE_WIDTH);
+    demo->draw(frame, &input);
+    update_frame(frame);
+    input_end_frame(&input);
+    has_changed = false;
 }
 
 /**
@@ -68,15 +61,48 @@ void message_callback(MSG message)
     if (event_resize(message))
     {
         size_frame(message.hwnd, frame);
+        draw_demo();
+
+        return;
     }
 
-    clear_wnd(frame, COLOR_BLACK);
+    if (!event_none(message))
+    {
+        input_update(&input, message);
+        has_changed = true;
 
-    draw_positioned_lines();
-    draw_angled_lines();
-    draw_shapes();
+        return;
+    }
 
-    update_frame(frame);
+    // Only draw once after all of the messages, and not at all if nothing happened
+    if (has_changed)
+    {
+        draw_demo();
+    }
+}
+
+/**
+ * @brief Finds a demo by its name
+ *
+ * @param name The name. If it's empty then this is the first demo
+ * @return const Demo* The demo, or NULL if there is none
+ */
+static const Demo *find_demo(const char *name)
+{
+    if (name[0] == '\0')
+    {
+        return &DEMOS[0];
+    }
+
+    for (int i = 0; i < NUM_DEMOS; i++)
+    {
+        if (strcmp(DEMOS[i].name, name) == 0)
+        {
+            return &DEMOS[i];
+        }
+    }
+
+    return NULL;
 }
 
 /**
@@ -113,6 +139,7 @@ static int run_window(HINSTANCE hInstance, INT nCmdShow)
     // This returns when the window is closed
     open_message_context(message_callback);
     free_frame(wnd_handle, frame);
+    free_paint_demo();
 
     return 0;
 }
@@ -122,15 +149,23 @@ static int run_window(HINSTANCE hInstance, INT nCmdShow)
  *
  * @param hInstance The instance of the program
  * @param hPrevInstance The previous instance of the program
- * @param lpCmdLine The command line arguments
+ * @param lpCmdLine The command line arguments. This is the name of the demo
  * @param nCmdShow The command show
  * @return int The exit code
  */
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR lpCmdLine, INT nCmdShow)
 {
-    // WinMain needs these, but the program doesn't
+    // WinMain needs this, but the program doesn't
     (void)hPrevInstance;
-    (void)lpCmdLine;
+
+    demo = find_demo(lpCmdLine);
+
+    if (demo == NULL)
+    {
+        printf("Unknown demo: %s. The demos are shapes and paint\n", lpCmdLine);
+
+        return 1;
+    }
 
     WNDCLASS *wnd_class = init_wnd_class(CLASS_NAME, hInstance);
 

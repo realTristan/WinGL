@@ -4,6 +4,7 @@
 #include "common/colors.h"
 #include "window/window.h"
 #include "window/events.h"
+#include "window/input.h"
 #include "graphics/circle/circle.h"
 #include "graphics/ellipse/ellipse.h"
 #include "graphics/line/angled.h"
@@ -11,9 +12,13 @@
 #include "graphics/pixel/pixel.h"
 #include "graphics/polygon/polygon.h"
 #include "graphics/rect/rect.h"
+#include "testing/paint.h"
+#include <limits.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define SIZE 100
 #define PIXEL_COUNT (SIZE * SIZE)
@@ -266,6 +271,264 @@ static void draw_everything_at(Vec2D position)
     draw_circle(&frame, position, 60, 5, 64);
     draw_ellipse(&frame, position, 60, 30, COLOR_WHITE, 5);
     draw_rectangle(&frame, position, (Vec2D){120, 80}, COLOR_WHITE, 5);
+
+    draw_filled_circle(&frame, position, 60, COLOR_WHITE);
+    draw_filled_ellipse(&frame, position, 60, 30, COLOR_WHITE);
+    draw_filled_rectangle(&frame, position, (Vec2D){120, 80}, COLOR_WHITE);
+
+    Vec2D triangle[] = {position, {position.x + 150, position.y + 20}, {20, 150}};
+    draw_filled_polygon(&frame, triangle, 3, COLOR_WHITE);
+}
+
+static void test_far_away_shapes(void)
+{
+    // These cross the whole frame, but most of them is far away from it
+    const int FAR_AWAY = 1000000;
+
+    clear();
+    draw_positioned_line(&frame, (Vec2D){-FAR_AWAY, -FAR_AWAY}, (Vec2D){FAR_AWAY, FAR_AWAY}, COLOR_WHITE, 1);
+    CHECK(count() == SIZE);
+    CHECK(is_set(0, 0));
+    CHECK(is_set(SIZE - 1, SIZE - 1));
+
+    clear();
+    draw_positioned_line(&frame, (Vec2D){FAR_AWAY, 50}, (Vec2D){-FAR_AWAY, 50}, COLOR_WHITE, 1);
+    CHECK(count() == SIZE);
+
+    clear();
+    draw_filled_circle(&frame, (Vec2D){50, FAR_AWAY}, FAR_AWAY, COLOR_WHITE);
+    CHECK(count() > PIXEL_COUNT * 9 / 10);
+
+    // The positions don't overflow, even at the end of what fits in an int
+    clear();
+    draw_block(&frame, (Vec2D){INT_MAX - 5, INT_MAX - 5}, 100, 100, COLOR_WHITE);
+    draw_block(&frame, (Vec2D){INT_MIN, INT_MIN}, 100, 100, COLOR_WHITE);
+    draw_filled_circle(&frame, (Vec2D){INT_MIN, INT_MAX}, 100, COLOR_WHITE);
+    CHECK(count() == 0);
+    CHECK(!drew_outside());
+}
+
+// Draw a line the simple way, by checking every pixel
+static void draw_simple_line(Vec2D start, Vec2D end, int width)
+{
+    Vec2D offset = vec2d_sub(end, start);
+    bool is_steep = abs(offset.y) > abs(offset.x);
+    int length = is_steep ? abs(offset.y) : abs(offset.x);
+
+    for (int i = 0; i < length * width; i++)
+    {
+        int step = i / width;
+        int x = start.x + (int)lround((double)offset.x * step / length);
+        int y = start.y + (int)lround((double)offset.y * step / length);
+        draw_pixel(&frame, is_steep ? (Vec2D){x + i % width, y} : (Vec2D){x, y + i % width}, COLOR_WHITE);
+    }
+}
+
+static int random_position(void)
+{
+    return rand() % (SIZE * 3) - SIZE;
+}
+
+static void test_clipped_lines(void)
+{
+    static uint32_t expected[PIXEL_COUNT];
+
+    for (int i = 0; i < 2000; i++)
+    {
+        // Every tenth one is horizontal
+        Vec2D start = {random_position(), random_position()};
+        Vec2D end = {random_position(), i % 10 == 0 ? start.y : random_position()};
+        int width = rand() % 5;
+
+        clear();
+        draw_simple_line(start, end, width);
+        memcpy(expected, frame.pixels, sizeof(expected));
+
+        clear();
+        draw_positioned_line(&frame, start, end, COLOR_WHITE, width);
+        CHECK(memcmp(expected, frame.pixels, sizeof(expected)) == 0);
+    }
+}
+
+static void test_filled_rectangle(void)
+{
+    clear();
+    draw_filled_rectangle(&frame, (Vec2D){10, 20}, (Vec2D){30, 40}, COLOR_WHITE);
+    CHECK(count() == 30 * 40);
+    CHECK(is_set(10, 20));
+    CHECK(is_set(39, 59));
+
+    clear();
+    draw_filled_rectangle(&frame, (Vec2D){50, 50}, (Vec2D){-10, 10}, COLOR_WHITE);
+    CHECK(count() == 0);
+}
+
+static void test_filled_ellipse(void)
+{
+    // It fills up to the outside of the border
+    clear();
+    draw_filled_ellipse(&frame, (Vec2D){50, 50}, 40, 20, COLOR_WHITE);
+    int filled = count();
+    CHECK(is_set(50, 50));
+    CHECK(is_set(10, 50));
+    CHECK(is_set(90, 50));
+    CHECK(is_set(50, 30));
+    CHECK(!is_set(50, 29));
+
+    draw_ellipse(&frame, (Vec2D){50, 50}, 40, 20, COLOR_WHITE, 3);
+    CHECK(abs(count() - filled) <= 4);
+
+    clear();
+    draw_filled_circle(&frame, (Vec2D){50, 50}, 30, COLOR_WHITE);
+    CHECK(abs(count() - 2827) < 40);
+}
+
+static void test_filled_polygon(void)
+{
+    Vec2D square[] = {{10, 10}, {30, 10}, {30, 30}, {10, 30}};
+    clear();
+    draw_filled_polygon(&frame, square, 4, COLOR_WHITE);
+    CHECK(count() == 20 * 20);
+    CHECK(is_set(10, 10));
+    CHECK(is_set(29, 29));
+
+    // An arrow, which goes inwards at the bottom
+    Vec2D arrow[] = {{50, 10}, {80, 80}, {50, 50}, {20, 80}};
+    clear();
+    draw_filled_polygon(&frame, arrow, 4, COLOR_WHITE);
+    CHECK(is_set(50, 40));
+    CHECK(!is_set(50, 60));
+    CHECK(is_set(27, 70));
+    CHECK(is_set(72, 70));
+
+    clear();
+    draw_filled_polygon(&frame, square, 2, COLOR_WHITE);
+    CHECK(count() == 0);
+}
+
+static MSG create_message(UINT message, WPARAM w_param, int x, int y)
+{
+    // The position of the mouse is two 16 bit numbers
+    uint32_t position = ((uint32_t)(uint16_t)y << 16) | (uint16_t)x;
+
+    return (MSG){.message = message, .wParam = w_param, .lParam = (LPARAM)position};
+}
+
+static void test_keys(void)
+{
+    Input input = {0};
+    input_update(&input, create_message(WM_KEYDOWN, 'A', 0, 0));
+    CHECK(input.is_down['A']);
+    CHECK(input.was_pressed['A']);
+    CHECK(!input.is_down['B']);
+
+    // Holding a key repeats the message, but it's only pressed once
+    input_end_frame(&input);
+    input_update(&input, create_message(WM_KEYDOWN, 'A', 0, 0));
+    CHECK(input.is_down['A']);
+    CHECK(!input.was_pressed['A']);
+
+    // A short press still counts, even if the key is already up
+    input_update(&input, create_message(WM_KEYDOWN, VK_SPACE, 0, 0));
+    input_update(&input, create_message(WM_KEYUP, VK_SPACE, 0, 0));
+    CHECK(!input.is_down[VK_SPACE]);
+    CHECK(input.was_pressed[VK_SPACE]);
+
+    // The keys don't get stuck when another window is opened
+    input_update(&input, create_message(WM_KILLFOCUS, 0, 0, 0));
+    CHECK(!input.is_down['A']);
+
+    // This isn't a real key
+    input_update(&input, create_message(WM_KEYDOWN, 100000, 0, 0));
+}
+
+static void test_mouse(void)
+{
+    Input input = {0};
+    input_update(&input, create_message(WM_MOUSEMOVE, 0, 20, 30));
+    CHECK(input.mouse.x == 20);
+    CHECK(input.mouse.y == 30);
+
+    // Outside of the window
+    input_update(&input, create_message(WM_LBUTTONDOWN, MK_LBUTTON, -5, -10));
+    CHECK(input.mouse.x == -5);
+    CHECK(input.mouse.y == -10);
+    CHECK(input.is_down[VK_LBUTTON]);
+    CHECK(!input.is_down[VK_RBUTTON]);
+
+    // The wheel is negative when it's turned down
+    input_update(&input, create_message(WM_MOUSEWHEEL, (WPARAM)(uint16_t)(-WHEEL_DELTA) << 16, 0, 0));
+    input_update(&input, create_message(WM_MOUSEWHEEL, (WPARAM)(uint16_t)(-WHEEL_DELTA) << 16, 0, 0));
+    CHECK(input.wheel == -2 * WHEEL_DELTA);
+
+    input_end_frame(&input);
+    CHECK(input.wheel == 0);
+    CHECK(input.is_down[VK_LBUTTON]);
+}
+
+static uint32_t get_color(int x, int y)
+{
+    return *frame_at(&frame, (Vec2D){x, y});
+}
+
+static void press(Input *input, int key, int x, int y)
+{
+    *input = (Input){.mouse = {x, y}};
+    input->is_down[key] = true;
+    input->was_pressed[key] = true;
+    draw_paint_demo(&frame, input);
+    input_end_frame(input);
+}
+
+static void drag_to(Input *input, int x, int y)
+{
+    input->mouse = (Vec2D){x, y};
+    draw_paint_demo(&frame, input);
+}
+
+static void release(Input *input)
+{
+    *input = (Input){0};
+    draw_paint_demo(&frame, input);
+}
+
+static void test_paint(void)
+{
+    // There are no gaps in a fast stroke
+    Input input;
+    press(&input, VK_LBUTTON, 10, 70);
+    drag_to(&input, 90, 70);
+    release(&input);
+
+    for (int x = 10; x <= 90; x++)
+    {
+        CHECK(get_color(x, 70) == COLOR_WHITE);
+    }
+
+    CHECK(get_color(50, 85) == COLOR_BLACK);
+
+    // Pick red, by clicking on it. That doesn't paint behind the toolbar
+    press(&input, VK_LBUTTON, 60, 20);
+    drag_to(&input, 60, 90);
+    release(&input);
+    CHECK(get_color(60, 90) == COLOR_BLACK);
+
+    press(&input, VK_LBUTTON, 50, 90);
+    release(&input);
+    CHECK(get_color(50, 90) == COLOR_RED);
+
+    // The right button erases
+    press(&input, VK_RBUTTON, 50, 70);
+    release(&input);
+    CHECK(get_color(50, 70) == COLOR_BLACK);
+    CHECK(get_color(20, 70) == COLOR_WHITE);
+
+    press(&input, 'C', 0, 0);
+    release(&input);
+    CHECK(get_color(20, 70) == COLOR_BLACK);
+    CHECK(!drew_outside());
+
+    free_paint_demo();
 }
 
 // Nothing that is off the screen can write outside of the frame
@@ -303,6 +566,7 @@ static int clicks = 0;
 static int keys = 0;
 static int resizes = 0;
 static int quits = 0;
+static int focus_losses = 0;
 
 static void set_window_size(int width, int height)
 {
@@ -316,11 +580,30 @@ static void count_message(MSG message)
     keys += event_keydown(message);
     resizes += event_resize(message);
     quits += event_quit(message);
+    focus_losses += message.message == WM_KILLFOCUS;
+}
+
+// Dragging the border of a window doesn't return to the message loop until it's done, so the
+// callback has to be called in the meantime
+static void test_live_resize(void)
+{
+    int old_resizes = resizes;
+    WindowProcessMessage(NULL, WM_ENTERSIZEMOVE, 0, 0);
+    WindowProcessMessage(NULL, WM_SIZE, 0, 0);
+    WindowProcessMessage(NULL, WM_SIZE, 0, 0);
+    CHECK(resizes == old_resizes + 2);
+    WindowProcessMessage(NULL, WM_EXITSIZEMOVE, 0, 0);
 }
 
 static void callback(MSG message)
 {
     count_message(message);
+
+    if (calls == CLOSE_AFTER / 2)
+    {
+        test_live_resize();
+        WindowProcessMessage(NULL, WM_KILLFOCUS, 0, 0);
+    }
 
     if (calls == CLOSE_AFTER)
     {
@@ -358,8 +641,23 @@ static void test_message_context(void)
 
     CHECK(clicks == 1);
     CHECK(keys == 1);
-    CHECK(resizes == 1);
+    CHECK(resizes == 1 + 2);
     CHECK(quits == 1);
+    CHECK(focus_losses == 1);
+}
+
+static void test_mouse_capture(void)
+{
+    // The mouse is captured until every button is released
+    WindowProcessMessage(NULL, WM_LBUTTONDOWN, MK_LBUTTON, 0);
+    CHECK(fake_is_captured);
+    WindowProcessMessage(NULL, WM_RBUTTONUP, MK_LBUTTON, 0);
+    CHECK(fake_is_captured);
+    WindowProcessMessage(NULL, WM_LBUTTONUP, 0, 0);
+    CHECK(!fake_is_captured);
+
+    // The background isn't cleared before drawing
+    CHECK(WindowProcessMessage(NULL, WM_ERASEBKGND, 0, 0) == 1);
 }
 
 static void test_resized_frame(void)
@@ -398,6 +696,7 @@ static void test_window(void)
     test_message_context();
     test_resized_frame();
     test_update_message();
+    test_mouse_capture();
 
     free_frame(NULL, window_frame);
     free(wnd_class);
@@ -420,7 +719,16 @@ int main(void)
     test_circle();
     test_circle_sides();
     test_ellipse();
+    test_filled_rectangle();
+    test_filled_ellipse();
+    test_filled_polygon();
     test_clipping();
+    test_clipped_lines();
+    test_far_away_shapes();
+
+    test_keys();
+    test_mouse();
+    test_paint();
 
 #ifndef _WIN32
     test_window();

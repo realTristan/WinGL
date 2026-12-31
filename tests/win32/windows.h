@@ -4,6 +4,7 @@
 #ifndef TESTS_WIN32_WINDOWS_H
 #define TESTS_WIN32_WINDOWS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <wchar.h>
@@ -80,19 +81,46 @@ typedef struct
 
 enum
 {
+    WM_NULL = 0x0000,
     WM_DESTROY = 0x0002,
     WM_SIZE = 0x0005,
+    WM_KILLFOCUS = 0x0008,
     WM_QUIT = 0x0012,
+    WM_ERASEBKGND = 0x0014,
     WM_KEYDOWN = 0x0100,
     WM_KEYUP = 0x0101,
     WM_CHAR = 0x0102,
+    WM_SYSKEYDOWN = 0x0104,
+    WM_SYSKEYUP = 0x0105,
     WM_MOUSEMOVE = 0x0200,
     WM_LBUTTONDOWN = 0x0201,
     WM_LBUTTONUP = 0x0202,
+    WM_RBUTTONDOWN = 0x0204,
+    WM_RBUTTONUP = 0x0205,
+    WM_MBUTTONDOWN = 0x0207,
+    WM_MBUTTONUP = 0x0208,
     WM_MOUSEWHEEL = 0x020A,
+    WM_ENTERSIZEMOVE = 0x0231,
+    WM_EXITSIZEMOVE = 0x0232,
     WM_MOUSEHOVER = 0x02A1,
     WM_MOUSELEAVE = 0x02A3
 };
+
+enum
+{
+    VK_LBUTTON = 0x01,
+    VK_RBUTTON = 0x02,
+    VK_MBUTTON = 0x04,
+    VK_SPACE = 0x20
+};
+
+#define MK_LBUTTON 0x01
+#define MK_RBUTTON 0x02
+#define MK_MBUTTON 0x10
+#define WHEEL_DELTA 120
+
+#define LOWORD(value) ((uint16_t)((uintptr_t)(value) & 0xFFFF))
+#define HIWORD(value) ((uint16_t)(((uintptr_t)(value) >> 16) & 0xFFFF))
 
 #define PM_REMOVE 1
 #define BI_RGB 0
@@ -110,11 +138,14 @@ enum
 // These are in tests/win32/fake.c
 extern RECT fake_client_rect;
 extern int fake_open_contexts;
+extern bool fake_is_captured;
 void fake_post(UINT message);
 
 BOOL GetClientRect(HWND, RECT *);
 HDC GetDC(HWND);
 int ReleaseDC(HWND, HDC);
+HWND SetCapture(HWND);
+BOOL ReleaseCapture(void);
 int StretchDIBits(HDC, int, int, int, int, int, int, int, int, const void *, const BITMAPINFO *, UINT, DWORD);
 BOOL PeekMessageW(MSG *, HWND, UINT, UINT, UINT);
 BOOL TranslateMessage(const MSG *);

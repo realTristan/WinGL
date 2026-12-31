@@ -15,6 +15,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>")
 add_library(wingl STATIC
     src/window/window.c
     src/window/events.c
+    src/window/input.c
     src/graphics/pixel/pixel.c
     src/graphics/line/positioned.c
     src/graphics/line/angled.c
@@ -27,15 +28,18 @@ if(NOT MSVC)
     target_compile_options(wingl PRIVATE -Wall -Wextra)
 endif()
 
-add_executable(wingl-test tests/test.c)
+set(DEMO_SOURCES src/testing/shapes.c src/testing/paint.c)
+
+add_executable(wingl-test tests/test.c ${DEMO_SOURCES})
 target_link_libraries(wingl-test PRIVATE wingl)
 
 if(WIN32)
     target_link_libraries(wingl PUBLIC gdi32 user32)
 
-    add_executable(wingl-demo WIN32 src/main.c)
+    add_executable(wingl-demo WIN32 src/main.c ${DEMO_SOURCES})
     target_link_libraries(wingl-demo PRIVATE wingl)
-    add_custom_target(run COMMAND wingl-demo USES_TERMINAL)
+    set(DEMO "" CACHE STRING "The demo that the run target starts")
+    add_custom_target(run COMMAND wingl-demo ${DEMO} USES_TERMINAL)
 else()
     # There's no windows.h here, so only build the tests with the fake one
     target_include_directories(wingl PUBLIC tests/win32)

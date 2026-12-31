@@ -2,6 +2,7 @@
 
 RECT fake_client_rect;
 int fake_open_contexts = 0;
+bool fake_is_captured = false;
 
 #define QUEUE_SIZE 16
 
@@ -66,6 +67,21 @@ int ReleaseDC(HWND wnd, HDC dc)
     (void)wnd;
     (void)dc;
     fake_open_contexts--;
+
+    return 1;
+}
+
+HWND SetCapture(HWND wnd)
+{
+    (void)wnd;
+    fake_is_captured = true;
+
+    return NULL;
+}
+
+BOOL ReleaseCapture(void)
+{
+    fake_is_captured = false;
 
     return 1;
 }
