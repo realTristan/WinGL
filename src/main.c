@@ -15,6 +15,7 @@
 
 #define CLASS_NAME L"wnd_class"
 #define WINDOW_TITLE "WinGL - Win32 Graphics Library"
+#define MAX_ERROR_LENGTH 256
 
 typedef struct Demo
 {
@@ -35,6 +36,20 @@ static const Demo *demo;
 static Frame *frame;
 static Input input = {0};
 static bool has_changed = false;
+
+// Show an error in a message box. A program with a window usually doesn't have a console, so
+// nobody would see it if it was printed
+static void show_error(const char *text)
+{
+    MessageBoxA(NULL, text, WINDOW_TITLE, MB_ICONERROR);
+}
+
+static void show_unknown_demo(const char *name)
+{
+    char text[MAX_ERROR_LENGTH];
+    snprintf(text, sizeof(text), "Unknown demo: %s. The demos are shapes and paint", name);
+    show_error(text);
+}
 
 static void draw_demo(void)
 {
@@ -118,7 +133,7 @@ static int run_window(HINSTANCE hInstance, INT nCmdShow)
 
     if (wnd_handle == NULL)
     {
-        printf("Failed to initialize the window handle\n");
+        show_error("Failed to initialize the window handle");
 
         return 1;
     }
@@ -129,7 +144,7 @@ static int run_window(HINSTANCE hInstance, INT nCmdShow)
 
     if (frame == NULL)
     {
-        printf("Failed to initialize the frame\n");
+        show_error("Failed to initialize the frame");
 
         return 1;
     }
@@ -162,7 +177,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR lpCmdLine,
 
     if (demo == NULL)
     {
-        printf("Unknown demo: %s. The demos are shapes and paint\n", lpCmdLine);
+        show_unknown_demo(lpCmdLine);
 
         return 1;
     }
@@ -171,7 +186,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR lpCmdLine,
 
     if (wnd_class == NULL)
     {
-        printf("Failed to initialize the window class\n");
+        show_error("Failed to initialize the window class");
 
         return 1;
     }

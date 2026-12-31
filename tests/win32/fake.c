@@ -161,6 +161,16 @@ BOOL ShowWindow(HWND wnd, int command)
     return 1;
 }
 
+int MessageBoxA(HWND wnd, const char *text, const char *title, UINT type)
+{
+    (void)wnd;
+    (void)text;
+    (void)title;
+    (void)type;
+
+    return 1;
+}
+
 uint16_t RegisterClassW(const WNDCLASSW *wnd_class)
 {
     window_process = wnd_class->lpfnWndProc;

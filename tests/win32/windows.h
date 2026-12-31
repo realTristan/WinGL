@@ -132,6 +132,7 @@ enum
 #define CW_USEDEFAULT ((int)0x80000000)
 #define CS_VREDRAW 1
 #define CS_HREDRAW 2
+#define MB_ICONERROR 0x10
 #define IDI_APPLICATION NULL
 #define IDC_ARROW NULL
 
@@ -157,6 +158,7 @@ int MultiByteToWideChar(UINT, DWORD, const char *, int, wchar_t *, int);
 HWND CreateWindowW(
     const wchar_t *, const wchar_t *, DWORD, int, int, int, int, HWND, void *, HINSTANCE, void *);
 BOOL ShowWindow(HWND, int);
+int MessageBoxA(HWND, const char *, const char *, UINT);
 uint16_t RegisterClassW(const WNDCLASSW *);
 HICON LoadIcon(HINSTANCE, const void *);
 HCURSOR LoadCursor(HINSTANCE, const void *);
