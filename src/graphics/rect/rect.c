@@ -19,25 +19,17 @@
  */
 void draw_rectangle(Frame *frame, Vec2D top_left, Vec2D size, uint32_t color, int thickness)
 {
-    // draw top horizontal line
-    draw_positioned_line(frame, top_left, (Vec2D){top_left.x + size.x, top_left.y}, color, thickness);
+    Vec2D top_right = {top_left.x + size.x, top_left.y};
+    Vec2D bottom_left = {top_left.x, top_left.y + size.y};
+    Vec2D bottom_right = {top_left.x + size.x, top_left.y + size.y};
 
-    // draw bottom horizontal line, including the bottom right corner
-    draw_positioned_line(frame,
-                         (Vec2D){top_left.x, top_left.y + size.y},
-                         (Vec2D){top_left.x + size.x + thickness, top_left.y + size.y},
-                         color,
-                         thickness);
+    // the lines don't include their end, so the bottom one has to fill the corner
+    Vec2D bottom_end = {bottom_right.x + thickness, bottom_right.y};
 
-    // draw left vertical line
-    draw_positioned_line(frame, top_left, (Vec2D){top_left.x, top_left.y + size.y}, color, thickness);
-
-    // draw right vertical line
-    draw_positioned_line(frame,
-                         (Vec2D){top_left.x + size.x, top_left.y},
-                         (Vec2D){top_left.x + size.x, top_left.y + size.y},
-                         color,
-                         thickness);
+    draw_positioned_line(frame, top_left, top_right, color, thickness);
+    draw_positioned_line(frame, bottom_left, bottom_end, color, thickness);
+    draw_positioned_line(frame, top_left, bottom_left, color, thickness);
+    draw_positioned_line(frame, top_right, bottom_right, color, thickness);
 }
 
 #endif // GRAPHICS_RECT_C

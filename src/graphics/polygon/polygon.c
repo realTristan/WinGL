@@ -7,21 +7,21 @@
 #include "../../window/frame.h"
 #include <stdint.h>
 
+#define MIN_POINTS 3 // a polygon with less is just a line
+
 void draw_polygon(Frame *frame, Vec2D *points, int num_points, uint32_t color, int thickness)
 {
-    if (num_points < 3)
+    if (num_points < MIN_POINTS)
     {
-        return; // a polygon must have at least 3 points
+        return;
     }
 
-    // drawing lines between consecutive points
-    for (int i = 0; i < num_points - 1; ++i)
+    for (int i = 0; i < num_points; ++i)
     {
-        draw_positioned_line(frame, points[i], points[i + 1], color, thickness);
+        // the last point goes back to the first one
+        int next = (i + 1) % num_points;
+        draw_positioned_line(frame, points[i], points[next], color, thickness);
     }
-
-    // drawing lines from the last point to the first
-    draw_positioned_line(frame, points[num_points - 1], points[0], color, thickness);
 }
 
 #endif // GRAPHICS_POLYGON_C

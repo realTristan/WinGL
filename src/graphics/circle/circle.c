@@ -1,16 +1,28 @@
 #ifndef GRAPHICS_CIRCLE_C
 #define GRAPHICS_CIRCLE_C
 
+#include "../../common/colors.h"
 #include "../../common/vec2d.h"
+#include "../pixel/pixel.h"
 #include "../../window/frame.h"
 #include "circle.h"
-#include "../../window/window.h"
 #include <stdint.h>
 #include <math.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
 #endif
+
+#define MIN_SIDES 3
+
+// Get the distance from the center to the side, in the direction of a pixel
+static double get_distance_to_side(int x, int y, double half_side, double middle)
+{
+    double angle = atan2(y, x) + 2 * M_PI;
+    double angle_from_middle = fmod(angle, 2 * half_side) - half_side;
+
+    return middle / cos(angle_from_middle);
+}
 
 /**
  * @brief Draws a white circle on the screen
@@ -24,7 +36,7 @@
  */
 void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
 {
-    if (sides < 3 || radius <= 0)
+    if (sides < MIN_SIDES || radius <= 0)
     {
         return;
     }
@@ -39,23 +51,19 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
     {
         for (int x = -size; x <= size; x++)
         {
-            // Skip most of the pixels before doing the slow part
             double distance = sqrt((double)x * x + (double)y * y);
 
+            // Skip most of the pixels before doing the slow part
             if (distance > radius || distance <= middle - width)
             {
                 continue;
             }
 
-            // Get the distance from the center to the side, in the direction of this pixel
-            double angle = fmod(atan2(y, x) + 2 * M_PI, 2 * half_side) - half_side;
-            double to_side = middle / cos(angle);
+            double to_side = get_distance_to_side(x, y, half_side, middle);
 
-            uint32_t *pixel = frame_at(frame, (Vec2D){pos.x + x, pos.y + y});
-
-            if (pixel != NULL && distance <= to_side && distance > to_side - width)
+            if (distance <= to_side && distance > to_side - width)
             {
-                *pixel = 0x00FFFFFF;
+                draw_pixel(frame, (Vec2D){pos.x + x, pos.y + y}, COLOR_WHITE);
             }
         }
     }
