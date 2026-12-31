@@ -13,6 +13,7 @@
 static void draw_line_pixel(Frame *frame, int x, int y, uint32_t color)
 {
     uint32_t *pixel = frame_at(frame, (Vec2D){x, y});
+
     if (pixel != NULL)
     {
         *pixel = color;
@@ -34,7 +35,7 @@ void draw_positioned_line_horizontal(Frame *frame, Vec2D start, Vec2D end, uint3
     // Calculate the x length (absolute value)
     int x_length = abs(end.x - start.x);
     int direction = end.x < start.x ? -1 : 1;
-    
+
     for (int w = 0; w < width; w++)
     {
         // Draw the pixels
@@ -116,11 +117,17 @@ void draw_positioned_line_diagonal(Frame *frame, Vec2D start, Vec2D end, uint32_
 void draw_positioned_line(Frame *frame, Vec2D start, Vec2D end, uint32_t color, int width)
 {
     if (start.x == end.x)
+    {
         draw_positioned_line_vertical(frame, start, end, color, width);
+    }
     else if (start.y == end.y)
+    {
         draw_positioned_line_horizontal(frame, start, end, color, width);
+    }
     else
+    {
         draw_positioned_line_diagonal(frame, start, end, color, width);
+    }
 }
 
 #endif // GRAPHICS_LINE_POSITIONED_C

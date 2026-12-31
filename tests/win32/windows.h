@@ -19,8 +19,19 @@ typedef intptr_t LPARAM, LRESULT;
 typedef struct Handle *HWND, *HDC, *HINSTANCE, *HICON, *HCURSOR, *HBRUSH;
 typedef LRESULT (*WNDPROC)(HWND, UINT, WPARAM, LPARAM);
 
-typedef struct { int left, top, right, bottom; } RECT;
-typedef struct { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; } MSG;
+typedef struct
+{
+    int left, top, right, bottom;
+} RECT;
+
+typedef struct
+{
+    HWND hwnd;
+    UINT message;
+    WPARAM wParam;
+    LPARAM lParam;
+} MSG;
+
 typedef struct
 {
     DWORD biSize;
@@ -29,7 +40,13 @@ typedef struct
     int biXPelsPerMeter, biYPelsPerMeter;
     DWORD biClrUsed, biClrImportant;
 } BITMAPINFOHEADER;
-typedef struct { BITMAPINFOHEADER bmiHeader; DWORD bmiColors[1]; } BITMAPINFO;
+
+typedef struct
+{
+    BITMAPINFOHEADER bmiHeader;
+    DWORD bmiColors[1];
+} BITMAPINFO;
+
 typedef struct
 {
     UINT style;
@@ -44,9 +61,18 @@ typedef struct
 
 enum
 {
-    WM_DESTROY = 0x0002, WM_SIZE = 0x0005, WM_QUIT = 0x0012, WM_KEYDOWN = 0x0100,
-    WM_KEYUP = 0x0101, WM_CHAR = 0x0102, WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201,
-    WM_LBUTTONUP = 0x0202, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHOVER = 0x02A1, WM_MOUSELEAVE = 0x02A3
+    WM_DESTROY = 0x0002,
+    WM_SIZE = 0x0005,
+    WM_QUIT = 0x0012,
+    WM_KEYDOWN = 0x0100,
+    WM_KEYUP = 0x0101,
+    WM_CHAR = 0x0102,
+    WM_MOUSEMOVE = 0x0200,
+    WM_LBUTTONDOWN = 0x0201,
+    WM_LBUTTONUP = 0x0202,
+    WM_MOUSEWHEEL = 0x020A,
+    WM_MOUSEHOVER = 0x02A1,
+    WM_MOUSELEAVE = 0x02A3
 };
 
 #define PM_REMOVE 1
@@ -78,7 +104,8 @@ LRESULT DefWindowProcW(HWND, UINT, WPARAM, LPARAM);
 void PostQuitMessage(int);
 void Sleep(DWORD);
 int MultiByteToWideChar(UINT, DWORD, const char *, int, wchar_t *, int);
-HWND CreateWindowW(const wchar_t *, const wchar_t *, DWORD, int, int, int, int, HWND, void *, HINSTANCE, void *);
+HWND CreateWindowW(
+    const wchar_t *, const wchar_t *, DWORD, int, int, int, int, HWND, void *, HINSTANCE, void *);
 BOOL ShowWindow(HWND, int);
 uint16_t RegisterClassW(const WNDCLASSW *);
 HICON LoadIcon(HINSTANCE, const void *);

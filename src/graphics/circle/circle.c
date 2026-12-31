@@ -34,12 +34,14 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
     double middle = radius * cos(half_side);
 
     int size = (int)ceil(radius);
+
     for (int y = -size; y <= size; y++)
     {
         for (int x = -size; x <= size; x++)
         {
             // Skip most of the pixels before doing the slow part
             double distance = sqrt((double)x * x + (double)y * y);
+
             if (distance > radius || distance <= middle - width)
             {
                 continue;
@@ -50,6 +52,7 @@ void draw_circle(Frame *frame, Vec2D pos, float radius, int width, int sides)
             double to_side = middle / cos(angle);
 
             uint32_t *pixel = frame_at(frame, (Vec2D){pos.x + x, pos.y + y});
+
             if (pixel != NULL && distance <= to_side && distance > to_side - width)
             {
                 *pixel = 0x00FFFFFF;

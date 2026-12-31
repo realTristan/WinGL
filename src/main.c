@@ -80,31 +80,40 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR lpCmdLine,
 
     // Create and register a new window class
     WNDCLASS *wnd_class = init_wnd_class(L"wnd_class", hInstance);
+
     if (wnd_class == NULL)
     {
         printf("Failed to initialize the window class\n");
+
         return 1;
     }
+
     printf("Window class initialized\n");
 
     // Show the wnd
     HWND wnd_handle = init_wnd_handle(L"wnd_class", "WinGL - Win32 Graphics Library", hInstance, nCmdShow);
+
     if (wnd_handle == NULL)
     {
         printf("Failed to initialize the window handle\n");
         free(wnd_class);
+
         return 1;
     }
+
     printf("Window handle initialized\n");
 
     // Initialize the frame
     frame = init_frame(wnd_handle);
+
     if (frame == NULL)
     {
         printf("Failed to initialize the frame\n");
         free(wnd_class);
+
         return 1;
     }
+
     printf("Frame initialized\n");
 
     // Loop for handling messages
@@ -113,6 +122,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR lpCmdLine,
     // Exit the program
     free_frame(wnd_handle, frame);
     free(wnd_class);
+
     return 0;
 }
 

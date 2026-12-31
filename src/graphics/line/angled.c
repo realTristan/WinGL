@@ -29,10 +29,9 @@ void draw_angled_line(Frame *frame, Vec2D start, float angle, float length, uint
     angle = angle * (M_PI / 180);
 
     // Calculate the end position
-    Vec2D end = (Vec2D){
-        start.x + (int)lround(length * cos(angle)),
-        start.y + (int)lround(length * sin(angle))};
-    
+    Vec2D end =
+        (Vec2D){start.x + (int)lround(length * cos(angle)), start.y + (int)lround(length * sin(angle))};
+
     // Draw the line
     draw_positioned_line(frame, start, end, color, width);
 }

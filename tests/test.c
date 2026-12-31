@@ -19,11 +19,11 @@
 
 static int failures = 0;
 
-#define CHECK(condition)                                                              \
-    if (!(condition))                                                                 \
-    {                                                                                 \
-        failures++;                                                                   \
-        fprintf(stderr, "FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);         \
+#define CHECK(condition)                                                                                     \
+    if (!(condition))                                                                                        \
+    {                                                                                                        \
+        failures++;                                                                                          \
+        fprintf(stderr, "FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);                               \
     }
 
 // The pixels in the middle are the frame. If something is drawn outside of it, then the
@@ -48,6 +48,7 @@ static bool drew_outside(void)
             return true;
         }
     }
+
     return false;
 }
 
@@ -59,10 +60,12 @@ static bool is_set(int x, int y)
 static int count(void)
 {
     int total = 0;
+
     for (int i = 0; i < SIZE * SIZE; i++)
     {
         total += frame.pixels[i] != 0;
     }
+
     return total;
 }
 
@@ -141,6 +144,7 @@ static void test_shapes(void)
     // Every pixel of the circle is in between its inner and outer radius
     clear();
     draw_circle(&frame, (Vec2D){50, 50}, 40, 5, 128);
+
     for (int x = 0; x < SIZE; x++)
     {
         for (int y = 0; y < SIZE; y++)
@@ -169,6 +173,7 @@ static void test_shapes(void)
 static void test_clipping(void)
 {
     clear();
+
     for (int x = -100; x <= 200; x += 50)
     {
         for (int y = -100; y <= 200; y += 50)
@@ -177,11 +182,13 @@ static void test_clipping(void)
             {
                 draw_angled_line(&frame, (Vec2D){x, y}, angle, 150, WHITE, 5);
             }
+
             draw_circle(&frame, (Vec2D){x, y}, 60, 5, 64);
             draw_ellipse(&frame, (Vec2D){x, y}, 60, 30, WHITE, 5);
             draw_rectangle(&frame, (Vec2D){x, y}, (Vec2D){120, 80}, WHITE, 5);
         }
     }
+
     CHECK(!drew_outside());
 }
 
@@ -199,6 +206,7 @@ static void callback(MSG message)
 {
     // Close the window after everything else is done
     calls++;
+
     if (calls == 50)
     {
         WindowProcessMessage(NULL, WM_DESTROY, 0, 0);
@@ -207,12 +215,14 @@ static void callback(MSG message)
     clicks += event_mousedown(message);
     keys += event_keydown(message);
     quits += event_quit(message);
+
     if (event_resize(message))
     {
         resizes++;
         fake_client_rect = (RECT){0, 0, 640, 480};
         size_frame(message.hwnd, window_frame);
     }
+
     clear_wnd(window_frame, WHITE);
     update_frame(window_frame);
 }
@@ -269,5 +279,6 @@ int main(void)
 #endif
 
     printf(failures == 0 ? "All tests passed\n" : "Some tests failed\n");
+
     return failures == 0 ? 0 : 1;
 }

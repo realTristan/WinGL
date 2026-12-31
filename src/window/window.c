@@ -21,6 +21,7 @@ uint32_t *frame_at(Frame *frame, Vec2D pos)
     {
         return NULL;
     }
+
     return &frame->pixels[pos.x + pos.y * frame->width];
 }
 
@@ -41,6 +42,7 @@ int get_wnd_width(HWND wnd_handle)
 {
     RECT client_rect;
     GetClientRect(wnd_handle, &client_rect);
+
     return client_rect.right - client_rect.left;
 }
 
@@ -48,6 +50,7 @@ int get_wnd_height(HWND wnd_handle)
 {
     RECT client_rect;
     GetClientRect(wnd_handle, &client_rect);
+
     return client_rect.bottom - client_rect.top;
 }
 
@@ -55,6 +58,7 @@ Vec2D get_wnd_size(HWND wnd_handle)
 {
     RECT client_rect;
     GetClientRect(wnd_handle, &client_rect);
+
     return (Vec2D){client_rect.right - client_rect.left, client_rect.bottom - client_rect.top};
 }
 
@@ -75,6 +79,7 @@ void open_message_context(void (*function)(MSG))
     {
         bool had_message = false;
         MSG message;
+
         while (PeekMessageW(&message, NULL, 0, 0, PM_REMOVE))
         {
             TranslateMessage(&message);
@@ -106,20 +111,19 @@ void open_message_context(void (*function)(MSG))
 
 void update_frame(Frame *frame)
 {
-    StretchDIBits(
-        frame->device_context,
-        0,
-        0,
-        frame->width,
-        frame->height,
-        0,
-        0,
-        frame->width,
-        frame->height,
-        frame->pixels,
-        frame->bitmap_info,
-        DIB_RGB_COLORS,
-        SRCCOPY);
+    StretchDIBits(frame->device_context,
+                  0,
+                  0,
+                  frame->width,
+                  frame->height,
+                  0,
+                  0,
+                  frame->width,
+                  frame->height,
+                  frame->pixels,
+                  frame->bitmap_info,
+                  DIB_RGB_COLORS,
+                  SRCCOPY);
 }
 
 void size_frame(HWND wnd_handle, Frame *frame)
@@ -130,10 +134,12 @@ void size_frame(HWND wnd_handle, Frame *frame)
     // The pixels have to fit the new size. A minimized window has a size of zero
     size_t bytes = sizeof(uint32_t) * size.x * size.y;
     uint32_t *pixels = (uint32_t *)realloc(frame->pixels, bytes > 0 ? bytes : sizeof(uint32_t));
+
     if (pixels == NULL)
     {
         return;
     }
+
     memset(pixels, 0, bytes);
     frame->pixels = pixels;
     frame->width = size.x;
@@ -147,6 +153,7 @@ void size_frame(HWND wnd_handle, Frame *frame)
 Frame *init_frame(HWND wnd_handle)
 {
     Frame *frame = (Frame *)calloc(1, sizeof(Frame));
+
     if (frame == NULL)
     {
         return NULL;
@@ -154,11 +161,14 @@ Frame *init_frame(HWND wnd_handle)
 
     // The fields that aren't set here have to be zero
     frame->bitmap_info = (BITMAPINFO *)calloc(1, sizeof(BITMAPINFO));
+
     if (frame->bitmap_info == NULL)
     {
         free(frame);
+
         return NULL;
     }
+
     frame->bitmap_info->bmiHeader.biSize = sizeof(frame->bitmap_info->bmiHeader);
     frame->bitmap_info->bmiHeader.biPlanes = 1;
     frame->bitmap_info->bmiHeader.biBitCount = 32;
@@ -167,11 +177,14 @@ Frame *init_frame(HWND wnd_handle)
 
     // Allocate the pixels
     size_frame(wnd_handle, frame);
+
     if (frame->pixels == NULL)
     {
         free_frame(wnd_handle, frame);
+
         return NULL;
     }
+
     return frame;
 }
 
@@ -190,18 +203,17 @@ HWND init_wnd_handle(const wchar_t *class_name, char *title, HINSTANCE hInstance
     MultiByteToWideChar(CP_UTF8, 0, title, -1, wide_title, 255);
 
     // Initialize the wnd handle
-    HWND wnd_handle = CreateWindowW(
-        class_name,
-        wide_title,
-        WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        CW_USEDEFAULT,
-        NULL,
-        NULL,
-        hInstance,
-        NULL);
+    HWND wnd_handle = CreateWindowW(class_name,
+                                    wide_title,
+                                    WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                                    CW_USEDEFAULT,
+                                    CW_USEDEFAULT,
+                                    CW_USEDEFAULT,
+                                    CW_USEDEFAULT,
+                                    NULL,
+                                    NULL,
+                                    hInstance,
+                                    NULL);
 
     if (wnd_handle == NULL)
     {
@@ -210,6 +222,7 @@ HWND init_wnd_handle(const wchar_t *class_name, char *title, HINSTANCE hInstance
 
     // Show the wnd
     ShowWindow(wnd_handle, nCmdShow);
+
     return wnd_handle;
 }
 
@@ -220,10 +233,12 @@ LRESULT CALLBACK WindowProcessMessage(HWND wnd_handle, UINT message, WPARAM wPar
     case WM_SIZE:
         resize_message = (MSG){.hwnd = wnd_handle, .message = message, .wParam = wParam, .lParam = lParam};
         was_resized = true;
+
         return 0;
 
     case WM_DESTROY:
         close_wnd();
+
         return 0;
 
     default:
@@ -235,27 +250,30 @@ WNDCLASS *init_wnd_class(const wchar_t *class_name, HINSTANCE hInstance)
 {
     // This has the same layout as WNDCLASS, which depends on if UNICODE is defined
     WNDCLASSW *wnd_class = (WNDCLASSW *)malloc(sizeof(WNDCLASSW));
+
     if (wnd_class == NULL)
     {
         return NULL;
     }
-    *wnd_class = (WNDCLASSW){
-        .style = CS_HREDRAW | CS_VREDRAW,
-        .lpfnWndProc = WindowProcessMessage,
-        .cbClsExtra = 0,
-        .cbWndExtra = 0,
-        .hInstance = hInstance,
-        .hIcon = LoadIcon(NULL, IDI_APPLICATION),
-        .hCursor = LoadCursor(NULL, IDC_ARROW),
-        .hbrBackground = (HBRUSH)(0x00000000),
-        .lpszMenuName = NULL,
-        .lpszClassName = class_name};
+
+    *wnd_class = (WNDCLASSW){.style = CS_HREDRAW | CS_VREDRAW,
+                             .lpfnWndProc = WindowProcessMessage,
+                             .cbClsExtra = 0,
+                             .cbWndExtra = 0,
+                             .hInstance = hInstance,
+                             .hIcon = LoadIcon(NULL, IDI_APPLICATION),
+                             .hCursor = LoadCursor(NULL, IDC_ARROW),
+                             .hbrBackground = (HBRUSH)(0x00000000),
+                             .lpszMenuName = NULL,
+                             .lpszClassName = class_name};
 
     if (RegisterClassW(wnd_class) == 0)
     {
         free(wnd_class);
+
         return NULL;
     }
+
     return (WNDCLASS *)wnd_class;
 }
 
